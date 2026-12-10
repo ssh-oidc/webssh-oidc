@@ -65,7 +65,7 @@
 		"resize-observer-polyfill": "^1.5.1",
 		"ssh2": "github:m-team-kit/ssh2#add-certificate-support",
 		"sshpk": "^1.18.0",
-		"ws": "^8.22.0",
+		"ws": "^8.23.0",
 		"zod": "^4.6.7"
 	}
 }
