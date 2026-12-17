@@ -3,7 +3,7 @@ import { error } from '@sveltejs/kit';
 import type { LayoutServerLoad } from './$types';
 import CONFIG from '$lib/server/config';
 import logger from '$lib/server/logger';
-import { generateSshKeyPair, fetchOinitCertificate } from '$lib/server/oinit';
+import { obtainOinitCredentials } from '$lib/server/oinit';
 
 export const load = (async ({ locals }) => {
 	if (!locals.session?.accessToken) {
@@ -35,16 +35,14 @@ export const load = (async ({ locals }) => {
 	// Generate oinit credentials if configured and not already generated
 	if (CONFIG.oinitEndpoint && !session.oinitPrivateKey) {
 		try {
-			const keyPair = generateSshKeyPair();
-			const endpoint = `${CONFIG.oinitEndpoint}/${CONFIG.sshHostname || session.sshHostname}/certificate`;
-			const certificate = await fetchOinitCertificate(
+			const creds = await obtainOinitCredentials(
 				locals.session.accessToken,
-				keyPair.publicKey,
-				endpoint
+				CONFIG.oinitEndpoint,
+				CONFIG.sshHostname || session.sshHostname
 			);
-			if (certificate) {
-				session.oinitPrivateKey = keyPair.privateKey;
-				session.oinitCertificate = certificate;
+			if (creds) {
+				session.oinitPrivateKey = creds.privateKey;
+				session.oinitCertificate = creds.certificate;
 				logger.debug('[+layout.server] Generated oinit credentials');
 			}
 		} catch (e) {
