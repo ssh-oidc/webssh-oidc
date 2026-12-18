@@ -3,7 +3,7 @@
 import { NodeSSH } from 'node-ssh';
 import { WebSocketServer } from 'ws';
 import logger from './logger.js';
-import { generateSshKeyPair, fetchOinitCertificate } from './oinit.js';
+import { obtainOinitCredentials } from './oinit.js';
 
 const CLOSE_REASON = {
 	normal: { code: 1000, data: 'Websocket was closed normally' },
@@ -95,18 +95,13 @@ export async function handleConnection(ws, request) {
 				return;
 			}
 
-			const oinitCertUrl = `${oinitEndpoint}/${sshHostname}/certificate`;
-			logger.debug(`[ws-bridge] oinitCertUrl ${oinitCertUrl}`);
-
-			const keyPair = generateSshKeyPair();
-			logger.debug('[ws-bridge] Generated ephemeral SSH key pair');
-
-			certificate = await fetchOinitCertificate(accessToken, keyPair.publicKey, oinitCertUrl);
-			if (!certificate) {
+			const creds = await obtainOinitCredentials(accessToken, oinitEndpoint, sshHostname);
+			if (!creds) {
 				ws.close(CLOSE_REASON.error.code, 'Failed to obtain SSH certificate from oinit CA');
 				return;
 			}
-			privateKey = keyPair.privateKey;
+			privateKey = creds.privateKey;
+			certificate = creds.certificate;
 		}
 
 		sshConnection = await ssh
